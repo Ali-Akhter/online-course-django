@@ -1,13 +1,42 @@
 from django.conf import settings
 from django.db import models
 
-# Minimum percentage required to pass the mock exam
-PASS_PERCENTAGE = 70
+
+class Instructor(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    full_time = models.BooleanField(default=True)
+    total_learners = models.IntegerField(default=0)
+
+    def __str__(self):
+        return self.user.username
+
+
+class Learner(models.Model):
+    STUDENT = 'student'
+    DEVELOPER = 'developer'
+    DATA_SCIENTIST = 'data_scientist'
+    DATABASE_ADMIN = 'database_admin'
+    OCCUPATION_CHOICES = [
+        (STUDENT, 'Student'),
+        (DEVELOPER, 'Developer'),
+        (DATA_SCIENTIST, 'Data Scientist'),
+        (DATABASE_ADMIN, 'Database Admin'),
+    ]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    occupation = models.CharField(
+        max_length=20, choices=OCCUPATION_CHOICES, default=STUDENT
+    )
+    social_link = models.URLField(max_length=200, blank=True)
+
+    def __str__(self):
+        return f'{self.user.username} ({self.get_occupation_display()})'
 
 
 class Course(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    instructors = models.ManyToManyField(Instructor, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -32,59 +61,69 @@ class Lesson(models.Model):
         return f'{self.course.title} - {self.title}'
 
 
+class Enrollment(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='enrollments',
+    )
+    course = models.ForeignKey(
+        Course, on_delete=models.CASCADE, related_name='enrollments'
+    )
+    date_enrolled = models.DateField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'course')
+
+    def __str__(self):
+        return f'{self.user.username} enrolled in {self.course.title}'
+
+
 class Question(models.Model):
     course = models.ForeignKey(
         Course, on_delete=models.CASCADE, related_name='questions'
     )
-    text = models.TextField()
+    question_text = models.TextField()
+    grade = models.PositiveIntegerField(default=1)
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ['order', 'id']
 
+    def is_get_score(self, selected_ids):
+        """True only if the selected choices are exactly the correct ones."""
+        correct_ids = set(
+            self.choices.filter(is_correct=True).values_list('id', flat=True)
+        )
+        return bool(correct_ids) and correct_ids == set(selected_ids)
+
     def __str__(self):
-        return self.text[:80]
+        return self.question_text[:80]
 
 
 class Choice(models.Model):
     question = models.ForeignKey(
         Question, on_delete=models.CASCADE, related_name='choices'
     )
-    text = models.CharField(max_length=255)
+    choice_text = models.CharField(max_length=255)
     is_correct = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['id']
 
     def __str__(self):
-        return self.text
+        return self.choice_text
 
 
 class Submission(models.Model):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='submissions',
+    enrollment = models.ForeignKey(
+        Enrollment, on_delete=models.CASCADE, related_name='submissions'
     )
-    course = models.ForeignKey(
-        Course, on_delete=models.CASCADE, related_name='submissions'
-    )
-    score = models.PositiveIntegerField(default=0)
-    total = models.PositiveIntegerField(default=0)
+    choices = models.ManyToManyField(Choice, blank=True, related_name='submissions')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-created_at']
 
-    @property
-    def percentage(self):
-        if not self.total:
-            return 0.0
-        return round(self.score * 100 / self.total, 1)
-
-    @property
-    def passed(self):
-        return self.percentage >= PASS_PERCENTAGE
-
     def __str__(self):
-        return f'{self.user} - {self.course} ({self.score}/{self.total})'
+        return f'Submission {self.pk} by {self.enrollment.user.username}'

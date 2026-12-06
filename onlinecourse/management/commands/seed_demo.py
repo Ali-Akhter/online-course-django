@@ -40,11 +40,13 @@ class Command(BaseCommand):
         )
 
         for order, (text, options, correct_index) in enumerate(DEMO_QUESTIONS, start=1):
-            question = Question.objects.create(course=course, text=text, order=order)
+            question = Question.objects.create(
+                course=course, question_text=text, order=order, grade=1,
+            )
             for index, option_text in enumerate(options):
                 Choice.objects.create(
                     question=question,
-                    text=option_text,
+                    choice_text=option_text,
                     is_correct=(index == correct_index),
                 )
 

@@ -35,7 +35,7 @@
             Your last attempt: <strong>{{ last_submission.score }}/{{ last_submission.total }}</strong>
             ({{ last_submission.percentage }}%)
             &mdash;
-            <a href="{% url 'onlinecourse:show_exam_result' last_submission.id %}">View result</a>
+            <a href="{% url 'onlinecourse:show_exam_result' course.id last_submission.id %}">View result</a>
         </div>
     {% endif %}
 
