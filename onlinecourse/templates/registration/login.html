@@ -1,0 +1,17 @@
+{% extends 'onlinecourse/base.html' %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mx-auto" style="max-width: 420px;">
+    <div class="card-body p-4">
+        <h3 class="mb-4">Login</h3>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="btn btn-primary w-100">Login</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

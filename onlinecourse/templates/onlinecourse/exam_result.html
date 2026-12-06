@@ -1,0 +1,41 @@
+{% extends 'onlinecourse/base.html' %}
+
+{% block title %}Exam Result{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm text-center mx-auto" style="max-width: 640px;">
+    <div class="card-body p-5">
+
+        {% if submission.passed %}
+            <div class="alert alert-success">
+                <h2 class="alert-heading">Congratulations!</h2>
+                <p class="mb-0">You passed the mock exam.</p>
+            </div>
+        {% else %}
+            <div class="alert alert-warning">
+                <h2 class="alert-heading">Not quite there yet</h2>
+                <p class="mb-0">You need at least {{ pass_percentage }}% to pass. Review the lessons and try again.</p>
+            </div>
+        {% endif %}
+
+        <h4 class="mb-4">{{ submission.course.title }}</h4>
+
+        <p class="fs-4 mb-2">
+            Score: <strong>{{ submission.score }} / {{ submission.total }}</strong>
+        </p>
+        <p class="mb-2">Percentage: <strong>{{ submission.percentage }}%</strong></p>
+        <p class="mb-4">
+            Result:
+            {% if submission.passed %}
+                <span class="badge bg-success">PASSED</span>
+            {% else %}
+                <span class="badge bg-danger">FAILED</span>
+            {% endif %}
+        </p>
+
+        <a href="{% url 'onlinecourse:course_detail' submission.course.id %}" class="btn btn-primary">
+            Back to course
+        </a>
+    </div>
+</div>
+{% endblock %}
